@@ -1,5 +1,6 @@
-import { Activity, LockKeyhole, LogOut, Settings } from "lucide-react"
+import { Activity, LogOut, Settings } from "lucide-react"
 import Link from "next/link"
+import { BrandMark } from "@/components/brand-mark"
 import { Button } from "@/components/ui/button"
 import { SignOutButton } from "@/components/sign-out-button"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
@@ -12,7 +13,7 @@ export async function Header() {
       <div className="container mx-auto flex min-h-16 items-center justify-between gap-4 px-4 py-3">
         <Link className="flex min-h-11 items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" href="/dashboard">
           <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <LockKeyhole className="size-5" />
+            <BrandMark className="size-6" />
           </span>
           <span>
             <span className="block text-base font-semibold leading-tight">{dictionary.common.appName}</span>

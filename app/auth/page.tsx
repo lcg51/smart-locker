@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { LockKeyhole } from "lucide-react"
 import { AuthForm } from "@/components/auth-form"
+import { BrandMark } from "@/components/brand-mark"
 import { authNoticeKey } from "@/lib/auth/sign-in-notice"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
 
@@ -18,7 +18,7 @@ export default async function AuthPage({
       <section aria-labelledby="sign-in-title" className="w-full max-w-md rounded-2xl border bg-card p-8 shadow-sm sm:p-10">
         <div className="mb-8 text-center">
           <div className="mb-5 inline-flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <LockKeyhole aria-hidden="true" className="size-7" />
+            <BrandMark className="size-8" />
           </div>
           <h1 id="sign-in-title" className="text-3xl font-semibold tracking-tight">
             {dictionary.auth.title}
