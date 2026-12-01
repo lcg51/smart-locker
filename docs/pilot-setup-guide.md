@@ -77,17 +77,28 @@ pnpm provision --email you@example.com --gateway local-gw \
 
 Ask the resident to:
 
-1. Open the sign-in email on a phone. Confirm the button works, the fallback link is visible, and the card is readable in light and dark mode.
+1. Open the sign-in email on a phone, in the browser the resident will use for the app. Confirm the button works, the fallback link is visible, and the card is readable in light and dark mode.
 2. Confirm and name each locker on `/onboarding`.
 3. Unlock and lock each locker once, confirming battery and online state.
 4. Create a share link and send it to a colleague or second phone.
 5. Open the activity page and confirm the events appear.
 6. Open Settings → Appearance, switch to Dark, reload, and confirm it persists; then switch back to System.
-7. In iPhone Safari, use Share → Add to Home Screen, open the installed app, and confirm it starts at the dashboard. Turn the connection off and confirm the offline page explains that unlocking needs a connection.
+7. Use the app in the browser first. The home-screen install is optional; run the sign-in context check below before recommending it. If the resident installs the app, confirm it starts at the dashboard, turn the connection off, and confirm the offline page explains that unlocking needs a connection.
 8. Sign in on a second browser, open Settings → Active sessions, confirm the device and approximate location labels look plausible, revoke the other sessions, and confirm the second browser is signed out. Change the display name and confirm it persists after reload.
 9. Create a share link, extend it by minutes and unlocks, and confirm the locker page shows the new limits and an `Extended` entry in Share link history. Confirm the link still cannot exceed 24 hours or 50 total unlocks.
 10. Open Settings → Language, switch to Español, and confirm the dashboard, settings, and activity pages switch to Spanish. Switch back to English and confirm the choice persists after reload.
 11. With Español selected, ask a guest to unlock the locker and confirm the guest-unlock email arrives in Spanish. If the resident prefers English, confirm the next notification returns to English after switching back.
+
+### Sign-in context check
+
+A magic link signs in the browser that opens it, and the phone's mail app chooses that browser. Run this on each resident phone, iPhone Safari and Android Chrome, before recommending the home-screen install:
+
+1. In Safari or Chrome, request a sign-in link and open it from the mail app. Record which app opens the link, and confirm the dashboard loads signed in.
+2. Add the app to the Home Screen (iPhone: Share → Add to Home Screen; Android: Chrome menu → Install app). Open the installed app and record whether it shows the dashboard signed in or the sign-in page.
+3. Close the installed app, request a sign-in link from inside it, and open the link from the mail app. Record which app opens the link and whether the installed app is signed in afterward.
+4. Record the device, OS version, mail app, and results in the device test table in `docs/decisions/resident-sign-in-browser.md`.
+
+If step 2 shows the installed app signed out, or step 3 opens the link in a different app than the one the resident used, tell residents to use the browser only. If residents still get stuck, revisit the code-entry fallback described in that decision record.
 
 ## 6. Guest check
 
