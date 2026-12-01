@@ -17,7 +17,7 @@ The MVP runs on a mock lock provider so the product flow can be built and tested
 - Owner activity history and optional guest-unlock email notifications.
 - Account settings, guest-email preference, display-name editing, active-session review with device and approximate location, and hard account deletion.
 - Public privacy notice at `/privacy` and scheduled data retention.
-- Optional home-screen install (PWA) with an offline fallback; unlocking still requires a connection. Residents sign in and use the app in the browser first; see [resident sign-in](docs/decisions/resident-sign-in-browser.md).
+- Optional home-screen install (PWA) with an offline fallback; unlocking still requires a connection. Residents can sign in with the emailed link in any browser, or with the emailed 6-digit code inside the home-screen app; see [resident sign-in](docs/decisions/resident-sign-in-browser.md).
 - Light, dark, or system appearance, defaulting to the device preference and chosen in Settings.
 - English and Spanish UI. Residents choose the language in Settings → Language; guests follow their browser's `Accept-Language` and have no language picker. Guest-unlock email uses the owner's chosen language.
 - Optional local device PIN as a convenience lock; it is not authentication.

@@ -13,15 +13,17 @@ export function escapeHtml(value: string): string {
 
 export function renderMagicLinkEmail({
   url,
+  code,
   locale,
 }: {
   url: string
+  code: string
   locale: Locale
 }): { subject: string; html: string; text: string } {
   const dictionary = getDictionary(locale)
   const email = dictionary.email
   const href = escapeHtml(url)
-  const text = fill(email.signInBody, { url })
+  const text = `${fill(email.signInBody, { url })}\n\n${email.signInCodeIntro} ${code}\n${email.signInCodeHint}`
 
   const html = `<!doctype html>
 <html lang="${locale}">
@@ -64,6 +66,9 @@ export function renderMagicLinkEmail({
               </table>
               <p class="email-muted" style="margin:0 0 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#6b7280;">${escapeHtml(email.signInFallback)}</p>
               <p class="email-link" style="margin:0 0 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;"><a class="email-link" href="${href}" style="color:#374151;">${href}</a></p>
+              <p class="email-text" style="margin:0 0 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#374151;">${escapeHtml(email.signInCodeIntro)}</p>
+              <p class="email-text" style="margin:0 0 8px;font-family:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:4px;color:#111827;">${escapeHtml(code)}</p>
+              <p class="email-muted" style="margin:0 0 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#6b7280;">${escapeHtml(email.signInCodeHint)}</p>
               <p class="email-muted" style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.5;color:#6b7280;">${escapeHtml(email.signInIgnore)}</p>
             </td>
           </tr>

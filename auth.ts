@@ -1,6 +1,7 @@
 import NextAuth from "next-auth"
 import Resend from "next-auth/providers/resend"
 import { adapter } from "@/lib/auth/adapter"
+import { storeLoginCode } from "@/lib/auth/login-code"
 import { resolveSignIn } from "@/lib/auth/sign-in-callback"
 import { sendMagicLinkEmail, resolveMagicLinkLocale } from "@/lib/email/magic-link"
 import { getLocale } from "@/lib/i18n/server"
@@ -17,7 +18,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       apiKey: env.RESEND_API_KEY,
       async sendVerificationRequest({ identifier, url }) {
         const locale = await resolveMagicLinkLocale(getLocale)
-        await sendMagicLinkEmail({ to: identifier, url, locale })
+        const code = await storeLoginCode({ email: identifier, secret: env.AUTH_SECRET })
+        await sendMagicLinkEmail({ to: identifier, url, code, locale })
       },
     }),
   ],
