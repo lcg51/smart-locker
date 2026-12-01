@@ -53,12 +53,17 @@ export async function verifyLoginCode(
 
   const requestHeaders = await headers()
   const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
-  const result = await redeemLoginCode({
-    email: email.data,
-    code: String(formData.get("code") ?? "").trim(),
-    ip,
-    secret: getEnv().AUTH_SECRET,
-  })
+  let result: Awaited<ReturnType<typeof redeemLoginCode>>
+  try {
+    result = await redeemLoginCode({
+      email: email.data,
+      code: String(formData.get("code") ?? "").trim(),
+      ip,
+      secret: getEnv().AUTH_SECRET,
+    })
+  } catch {
+    return { error: dictionary.auth.notice.unavailable, at: Date.now(), href: null }
+  }
 
   if (result.ok) return { error: null, at: Date.now(), href: result.href }
 

@@ -12,6 +12,20 @@ type LocaleLookup = () => Promise<Locale>
 export async function resolveSignIn(
   email: string | null | undefined,
   lookupLocale: LocaleLookup,
+  options: { verificationRequest?: boolean } = {},
+): Promise<true | string> {
+  const decision = await decideSignIn(email, lookupLocale)
+
+  // Auth.js sends nothing when this returns a URL. Answering every refusal with
+  // the check-email page keeps the response the same for invited and uninvited
+  // addresses, so the redirect does not reveal the invite list.
+  if (options.verificationRequest && decision !== true) return "/auth/check-email"
+  return decision
+}
+
+async function decideSignIn(
+  email: string | null | undefined,
+  lookupLocale: LocaleLookup,
 ): Promise<true | string> {
   // Return a URL instead of `false`: Auth.js turns `false` into an
   // AccessDenied error, which can surface as a 500 page.

@@ -11,6 +11,7 @@ const inputClassName =
 export function LoginCodeForm() {
   const { dictionary } = useI18n()
   const [state, formAction, isPending] = useActionState(verifyLoginCode, initialLoginCodeState)
+  const isBusy = isPending || state.href !== null
 
   useEffect(() => {
     if (state.href) window.location.assign(state.href)
@@ -40,13 +41,16 @@ export function LoginCodeForm() {
         <input
           autoComplete="one-time-code"
           className={inputClassName}
+          aria-describedby="code-hint"
           id="code"
           inputMode="numeric"
           name="code"
           required
           type="text"
         />
-        <p className="text-sm text-muted-foreground">{dictionary.auth.codeHint}</p>
+        <p className="text-sm text-muted-foreground" id="code-hint">
+          {dictionary.auth.codeHint}
+        </p>
       </div>
       {state.error ? (
         <p className="text-sm text-destructive" role="alert">
@@ -54,12 +58,12 @@ export function LoginCodeForm() {
         </p>
       ) : null}
       <button
-        aria-busy={isPending}
+        aria-busy={isBusy}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-4 font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-60"
-        disabled={isPending}
+        disabled={isBusy}
         type="submit"
       >
-        {isPending ? dictionary.auth.codeSubmitting : dictionary.auth.codeSubmit}
+        {isBusy ? dictionary.auth.codeSubmitting : dictionary.auth.codeSubmit}
       </button>
     </form>
   )

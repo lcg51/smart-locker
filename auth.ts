@@ -25,8 +25,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   pages: { signIn: "/auth", verifyRequest: "/auth/check-email", error: "/auth" },
   callbacks: {
-    async signIn({ user }) {
-      return resolveSignIn(user.email, getLocale)
+    async signIn({ user, email }) {
+      return resolveSignIn(user.email, getLocale, {
+        verificationRequest: Boolean(email?.verificationRequest),
+      })
     },
     async session({ session, user }) {
       session.user.id = user.id
