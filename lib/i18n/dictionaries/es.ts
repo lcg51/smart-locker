@@ -56,6 +56,8 @@ export const es = {
     emailLabel: "Dirección de correo invitada",
     emailHint: "Te enviaremos un enlace de acceso seguro.",
     send: "Enviar enlace de acceso",
+    google: "Continuar con Google",
+    or: "o",
     sending: "Enviando…",
     inviteOnly: "El acceso está disponible para residentes invitados a este piloto.",
     checkEmailTitle: "Revisa tu correo",
