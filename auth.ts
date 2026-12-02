@@ -3,6 +3,7 @@ import Google from "next-auth/providers/google"
 import Resend from "next-auth/providers/resend"
 import { adapter } from "@/lib/auth/adapter"
 import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled"
+import { mapGoogleProfile } from "@/lib/auth/google-profile"
 import { resolveSignIn } from "@/lib/auth/sign-in-callback"
 import { sendMagicLinkEmail, resolveMagicLinkLocale } from "@/lib/email/magic-link"
 import { getLocale } from "@/lib/i18n/server"
@@ -27,6 +28,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           Google({
             clientId: env.AUTH_GOOGLE_ID,
             clientSecret: env.AUTH_GOOGLE_SECRET,
+            profile: mapGoogleProfile,
             // Google returns verified emails only, so linking an invited account by email is safe.
             allowDangerousEmailAccountLinking: true,
           }),
