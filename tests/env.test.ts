@@ -28,4 +28,10 @@ describe("parseEnv", () => {
     const { PRIVACY_CONTACT_EMAIL: _PRIVACY_CONTACT_EMAIL, ...rest } = valid
     expect(() => parseEnv(rest)).toThrow()
   })
+
+  it("accepts Google credentials and leaves them optional", () => {
+    expect(parseEnv(valid).AUTH_GOOGLE_ID).toBeUndefined()
+    expect(parseEnv({ ...valid, AUTH_GOOGLE_ID: "id", AUTH_GOOGLE_SECRET: "secret" }))
+      .toMatchObject({ AUTH_GOOGLE_ID: "id", AUTH_GOOGLE_SECRET: "secret" })
+  })
 })
