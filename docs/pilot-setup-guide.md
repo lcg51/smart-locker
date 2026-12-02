@@ -35,9 +35,9 @@ with `TTLOCK_ACCESS_TOKEN` and `CREDENTIAL_ENCRYPTION_KEY` set. The script does 
 - Configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` if the app runs more than one instance. Without Upstash, limits are per process and each instance gets its own quota.
 - Set `CRON_SECRET` to a random value of at least 16 characters and keep it in the deployment's secret store. The relock fallback returns `503` until it is set.
 - Before inviting residents, complete the [relock scheduler runbook](relock-scheduler.md): create the free cron-job.org job for a one-minute `GET /api/cron/relock` with the `CRON_SECRET` bearer, verify `401`/`200`, and record the achieved interval and closed-tab measurement in the runbook's deployment record. Vercel Hobby cannot schedule it; guests who keep the tab open still relock at the deadline, but closed tabs need the fallback. Move the relock cron back into `vercel.json` when the project is on Pro.
-- Confirm `/api/cron/cleanup` is scheduled daily at 03:00 UTC (`vercel.json`) and has run once. It deletes inactive share links and expired sessions/verification tokens 30 days after they stop being usable, and lock events after 12 months. It also requires `CRON_SECRET`.
+- Confirm `/api/cron/cleanup` is scheduled daily at 03:00 UTC (`vercel.json`) and has run once. It deletes inactive share links and expired sessions/verification tokens 30 days after they stop being usable, sign-in codes one day after they expire, and lock events after 12 months. It also requires `CRON_SECRET`.
 - Put a trusted proxy in front of the app so the first `x-forwarded-for` entry is the real client IP. Magic-link and guest-redemption limits key on that value.
-- Rate limits: magic links 5 per 10 minutes per email and 20 per 10 minutes per IP; share creation 10 per hour per resident and 20 active links per locker; owner commands 30 per minute per resident; guest redemption 10 per minute per IP and 20 per minute per token.
+- Rate limits: magic links 5 per 10 minutes per email and 20 per 10 minutes per IP; sign-in code attempts 5 per 10 minutes per email and 20 per 10 minutes per IP; share creation 10 per hour per resident and 20 active links per locker; owner commands 30 per minute per resident; guest redemption 10 per minute per IP and 20 per minute per token.
 - Keep `LOCK_PROVIDER=mock` until hardware and Task 15 are ready.
 - Treat the CI gate as required before merging to `dev`: every PR runs lint, typecheck, unit tests, build, and E2E. The `e2e` job uses only the `smart_locker_test` database and must never receive a pilot `DATABASE_URL`.
 - Before inviting residents, confirm the latest `dev` passes `pnpm test:e2e e2e/security.spec.ts e2e/accessibility.spec.ts` against the test database. These specs cover expired, revoked, and one-use links, cross-resident 404s, guest-page disclosure and headers, and serious or critical axe violations. Confirm `beto@example.com` exists only in the test seed (`e2e/global-setup.ts`) and never in the pilot database.
@@ -77,17 +77,27 @@ pnpm provision --email you@example.com --gateway local-gw \
 
 Ask the resident to:
 
-1. Open the sign-in email on a phone. Confirm the button works, the fallback link is visible, and the card is readable in light and dark mode.
+1. Open the sign-in email on a phone. Confirm the button works, the 6-digit code is visible, the fallback link is visible, and the card is readable in light and dark mode.
 2. Confirm and name each locker on `/onboarding`.
 3. Unlock and lock each locker once, confirming battery and online state.
 4. Create a share link and send it to a colleague or second phone.
 5. Open the activity page and confirm the events appear.
 6. Open Settings → Appearance, switch to Dark, reload, and confirm it persists; then switch back to System.
-7. In iPhone Safari, use Share → Add to Home Screen, open the installed app, and confirm it starts at the dashboard. Turn the connection off and confirm the offline page explains that unlocking needs a connection.
+7. Use the app in the browser first. The home-screen install is optional; run the sign-in context check below before recommending it. If the resident installs the app, confirm it starts at the dashboard, turn the connection off, and confirm the offline page explains that unlocking needs a connection.
 8. Sign in on a second browser, open Settings → Active sessions, confirm the device and approximate location labels look plausible, revoke the other sessions, and confirm the second browser is signed out. Change the display name and confirm it persists after reload.
 9. Create a share link, extend it by minutes and unlocks, and confirm the locker page shows the new limits and an `Extended` entry in Share link history. Confirm the link still cannot exceed 24 hours or 50 total unlocks.
 10. Open Settings → Language, switch to Español, and confirm the dashboard, settings, and activity pages switch to Spanish. Switch back to English and confirm the choice persists after reload.
 11. With Español selected, ask a guest to unlock the locker and confirm the guest-unlock email arrives in Spanish. If the resident prefers English, confirm the next notification returns to English after switching back.
+
+### Sign-in context check
+
+A magic link signs in the browser that opens it, and the phone's mail app chooses that browser. The 6-digit code signs in the app where it is entered. Run this on each resident phone, iPhone Safari and Android Chrome, before recommending the home-screen install:
+
+1. In Safari or Chrome, request a sign-in email and open the link from the mail app. Confirm the dashboard loads signed in.
+2. Add the app to the Home Screen (iPhone: Share → Add to Home Screen; Android: Chrome menu → Install app). Open the installed app and record whether it shows the dashboard signed in or the sign-in page.
+3. Log out in the installed app, request a sign-in email from its sign-in page, and enter the 6-digit code from the email in the app. Confirm the app shows the dashboard signed in.
+4. Enter a code a second time, or after ten minutes, and confirm the page shows the inline "isn't valid or has expired" message.
+5. Record the device, OS version, mail app, and results in the device test table in `docs/decisions/resident-sign-in-browser.md`.
 
 ## 6. Guest check
 

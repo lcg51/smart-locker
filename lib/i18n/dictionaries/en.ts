@@ -60,12 +60,20 @@ export const en = {
     inviteOnly: "Access is available to residents invited to this pilot.",
     checkEmailTitle: "Check your email",
     checkEmailBody:
-      "If your address is invited, we’ve sent you a sign-in link. Open it on this device to continue.",
+      "If your address is invited, we’ve sent you a sign-in link and a 6-digit code. Open the link in your browser, or enter the code below to sign in to the app.",
+    codeHeading: "Sign in with a code",
+    codeLabel: "6-digit code",
+    codeHint: "Enter the code from the email. It expires in 10 minutes.",
+    codeSubmit: "Sign in with code",
+    codeSubmitting: "Signing in…",
     notice: {
       link: "This sign-in link couldn’t be used. Check that you opened the latest link, or ask your building administrator if you were invited.",
       unavailable: "Sign-in couldn’t be completed. Try again in a moment.",
       email: "Enter a valid email address.",
       send: "We couldn’t send the sign-in link. Try again in a moment.",
+      code: "That code isn’t valid or has expired. Check the latest email, or request a new sign-in link.",
+      codeFormat: "Enter the 6-digit code from the email.",
+      codeLimited: "Too many attempts. Wait a few minutes, then try again.",
     },
   },
   notFound: {
@@ -447,6 +455,8 @@ export const en = {
     signInIntro: "Use the button below to sign in. This link expires in 24 hours.",
     signInButton: "Sign in",
     signInFallback: "If the button doesn’t work, copy and paste this link:",
+    signInCodeIntro: "Or enter this code in the app:",
+    signInCodeHint: "The code expires in 10 minutes. Use it only if you asked to sign in.",
     signInIgnore: "If you didn’t request this email, you can ignore it.",
   },
 }

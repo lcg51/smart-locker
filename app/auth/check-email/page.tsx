@@ -1,4 +1,5 @@
 import { MailCheck } from "lucide-react"
+import { LoginCodeForm } from "@/components/login-code-form"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
 
 export default async function CheckEmailPage() {
@@ -12,6 +13,9 @@ export default async function CheckEmailPage() {
           {dictionary.auth.checkEmailTitle}
         </h1>
         <p className="mt-3 text-muted-foreground">{dictionary.auth.checkEmailBody}</p>
+        <div className="mt-8 border-t pt-8 text-left">
+          <LoginCodeForm />
+        </div>
       </section>
     </main>
   )

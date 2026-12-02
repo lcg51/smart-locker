@@ -43,6 +43,17 @@ describe("resolveSignIn", () => {
       .resolves.toMatchObject({ locale: "en" })
   })
 
+  it("answers a verification request for an uninvited email with the check-email page", async () => {
+    await expect(resolveSignIn("guest@example.com", async () => "es", { verificationRequest: true }))
+      .resolves.toBe("/auth/check-email")
+  })
+
+  it("answers a verification request for an invited email by continuing to send", async () => {
+    await allow()
+
+    await expect(resolveSignIn(EMAIL, async () => "es", { verificationRequest: true })).resolves.toBe(true)
+  })
+
   it("rejects a missing email", async () => {
     await expect(resolveSignIn(null, async () => "es"))
       .resolves.toBe("/auth?error=not_invited")

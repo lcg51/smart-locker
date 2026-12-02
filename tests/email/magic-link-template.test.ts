@@ -11,7 +11,7 @@ describe("escapeHtml", () => {
 
 describe("renderMagicLinkEmail", () => {
   it("renders an accessible English HTML email and a plain-text fallback", () => {
-    const { subject, html, text } = renderMagicLinkEmail({ url: URL, locale: "en" })
+    const { subject, html, text } = renderMagicLinkEmail({ url: URL, code: "482913", locale: "en" })
 
     expect(subject).toBe("Sign in to Smart Locker")
     expect(html).toContain("<!doctype html>")
@@ -37,7 +37,7 @@ describe("renderMagicLinkEmail", () => {
   })
 
   it("renders Spanish copy", () => {
-    const { subject, html, text } = renderMagicLinkEmail({ url: URL, locale: "es" })
+    const { subject, html, text } = renderMagicLinkEmail({ url: URL, code: "482913", locale: "es" })
 
     expect(subject).toBe("Inicia sesión en Smart Locker")
     expect(html).toContain('lang="es"')
@@ -49,8 +49,15 @@ describe("renderMagicLinkEmail", () => {
     expect(text).toContain(URL)
   })
 
+  it("shows the six-digit code for entering in the app", () => {
+    const { html, text } = renderMagicLinkEmail({ url: URL, code: "482913", locale: "en" })
+
+    expect(html).toContain(">482913<")
+    expect(text).toContain("482913")
+  })
+
   it("contains the sign-in URL once in the text part", () => {
-    const { text } = renderMagicLinkEmail({ url: URL, locale: "en" })
+    const { text } = renderMagicLinkEmail({ url: URL, code: "482913", locale: "en" })
     expect((text.match(/token=abc/g) ?? []).length).toBe(1)
   })
 })

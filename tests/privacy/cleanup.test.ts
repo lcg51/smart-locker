@@ -61,6 +61,23 @@ async function seedEvent(input: { lockerId: string; createdAt: Date; grantId?: s
 }
 
 describe("cleanupExpiredData", () => {
+  it("deletes unused sign-in codes after one day and keeps link tokens for the full window", async () => {
+    const now = new Date("2026-11-03T00:00:00.000Z")
+    const staleCode = await prisma.verificationToken.create({
+      data: { identifier: "code:cleanup@example.com", token: randomUUID(), expires: new Date("2026-11-01T12:00:00.000Z") },
+    })
+    const recentCode = await prisma.verificationToken.create({
+      data: { identifier: "code:cleanup@example.com", token: randomUUID(), expires: new Date("2026-11-02T23:00:00.000Z") },
+    })
+    const olderLink = await seedVerificationToken(new Date("2026-11-01T12:00:00.000Z"))
+
+    await expect(cleanupExpiredData({ now })).resolves.toMatchObject({ verificationTokens: 1 })
+
+    await expect(prisma.verificationToken.findUnique({ where: { token: staleCode.token } })).resolves.toBeNull()
+    await expect(prisma.verificationToken.findUnique({ where: { token: recentCode.token } })).resolves.not.toBeNull()
+    await expect(prisma.verificationToken.findUnique({ where: { token: olderLink.token } })).resolves.not.toBeNull()
+  })
+
   it("deletes only inactive data older than the retention window", async () => {
     const { userId, locker } = await seed()
     const now = new Date("2026-11-03T00:00:00.000Z")

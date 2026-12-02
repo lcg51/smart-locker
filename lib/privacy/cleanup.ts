@@ -3,12 +3,14 @@ import { prisma } from "@/lib/db"
 export type RetentionPolicy = {
   inactiveGrantDays: number
   expiredSessionDays: number
+  expiredLoginCodeDays: number
   lockEventDays: number
 }
 
 const DEFAULT_RETENTION: RetentionPolicy = {
   inactiveGrantDays: 30,
   expiredSessionDays: 30,
+  expiredLoginCodeDays: 1,
   lockEventDays: 365,
 }
 
@@ -31,9 +33,10 @@ export async function cleanupExpiredData(input: {
   const retention = { ...DEFAULT_RETENTION, ...input.retention }
   const grantCutoff = cutoff(now, retention.inactiveGrantDays)
   const sessionCutoff = cutoff(now, retention.expiredSessionDays)
+  const loginCodeCutoff = cutoff(now, retention.expiredLoginCodeDays)
   const eventCutoff = cutoff(now, retention.lockEventDays)
 
-  const [grants, sessions, verificationTokens, lockEvents] = await prisma.$transaction([
+  const [grants, sessions, linkTokens, loginCodes, lockEvents] = await prisma.$transaction([
     prisma.shareGrant.deleteMany({
       where: {
         OR: [
@@ -46,7 +49,16 @@ export async function cleanupExpiredData(input: {
       where: { expires: { lt: sessionCutoff } },
     }),
     prisma.verificationToken.deleteMany({
-      where: { expires: { lt: sessionCutoff } },
+      where: {
+        identifier: { not: { startsWith: "code:" } },
+        expires: { lt: sessionCutoff },
+      },
+    }),
+    prisma.verificationToken.deleteMany({
+      where: {
+        identifier: { startsWith: "code:" },
+        expires: { lt: loginCodeCutoff },
+      },
     }),
     prisma.lockEvent.deleteMany({
       where: { createdAt: { lt: eventCutoff } },
@@ -56,7 +68,7 @@ export async function cleanupExpiredData(input: {
   return {
     grants: grants.count,
     sessions: sessions.count,
-    verificationTokens: verificationTokens.count,
+    verificationTokens: linkTokens.count + loginCodes.count,
     lockEvents: lockEvents.count,
   }
 }

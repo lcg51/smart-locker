@@ -62,12 +62,20 @@ export const es = {
     inviteOnly: "El acceso está disponible para residentes invitados a este piloto.",
     checkEmailTitle: "Revisa tu correo",
     checkEmailBody:
-      "Si tu dirección está invitada, te hemos enviado un enlace de acceso. Ábrelo en este dispositivo para continuar.",
+      "Si tu dirección está invitada, te hemos enviado un enlace de acceso y un código de 6 dígitos. Abre el enlace en el navegador o introduce el código aquí para entrar en la app.",
+    codeHeading: "Entra con un código",
+    codeLabel: "Código de 6 dígitos",
+    codeHint: "Introduce el código del correo. Caduca en 10 minutos.",
+    codeSubmit: "Entrar con el código",
+    codeSubmitting: "Entrando…",
     notice: {
       link: "No se ha podido usar este enlace de acceso. Comprueba que abriste el enlace más reciente o pregunta a la administración del edificio si tienes invitación.",
       unavailable: "No se pudo completar el inicio de sesión. Inténtalo de nuevo en un momento.",
       email: "Introduce una dirección de correo válida.",
       send: "No se pudo enviar el enlace de acceso. Inténtalo de nuevo en un momento.",
+      code: "Ese código no es válido o ha caducado. Revisa el último correo o pide un nuevo enlace de acceso.",
+      codeFormat: "Introduce el código de 6 dígitos del correo.",
+      codeLimited: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
     },
   },
   notFound: {
@@ -453,6 +461,8 @@ export const es = {
     signInIntro: "Usa el botón de abajo para iniciar sesión. El enlace caduca en 24 horas.",
     signInButton: "Iniciar sesión",
     signInFallback: "Si el botón no funciona, copia y pega este enlace:",
+    signInCodeIntro: "O introduce este código en la app:",
+    signInCodeHint: "El código caduca en 10 minutos. Úsalo solo si pediste iniciar sesión.",
     signInIgnore: "Si no solicitaste este correo, puedes ignorarlo.",
   },
 } satisfies Dictionary
