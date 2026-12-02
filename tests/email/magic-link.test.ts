@@ -35,6 +35,7 @@ describe("sendMagicLinkEmail", () => {
     await sendMagicLinkEmail({
       to: "ana@example.com",
       url: URL,
+      code: "482913",
       locale: "en",
     })
 
@@ -48,6 +49,7 @@ describe("sendMagicLinkEmail", () => {
     expect(body.to).toBe("ana@example.com")
     expect(body.subject).toBe("Sign in to Smart Locker")
     expect(body.text).toContain(URL)
+    expect(body.text).toContain("482913")
     expect((body.text.match(/token=abc/g) ?? []).length).toBe(1)
     expect(body.html).toContain("<!doctype html>")
     expect(body.html).toContain('lang="en"')
@@ -62,6 +64,7 @@ describe("sendMagicLinkEmail", () => {
     await sendMagicLinkEmail({
       to: "ana@example.com",
       url: URL,
+      code: "482913",
       locale: "es",
     })
 
@@ -69,6 +72,7 @@ describe("sendMagicLinkEmail", () => {
     expect(body.to).toBe("ana@example.com")
     expect(body.subject).toBe("Inicia sesión en Smart Locker")
     expect(body.text).toContain(URL)
+    expect(body.text).toContain("482913")
     expect(body.html).toContain('lang="es"')
     expect(body.text).not.toMatch(/invitad|no está en la lista/i)
   })
@@ -80,6 +84,7 @@ describe("sendMagicLinkEmail", () => {
     await expect(sendMagicLinkEmail({
       to: "ana@example.com",
       url: URL,
+      code: "482913",
       locale: "en",
     })).rejects.toThrow("magic_link_email_failed")
 
@@ -95,6 +100,7 @@ describe("sendMagicLinkEmail", () => {
     await expect(sendMagicLinkEmail({
       to: "ana@example.com",
       url: URL,
+      code: "482913",
       locale: "en",
     })).rejects.toThrow("magic_link_email_failed")
   })
@@ -106,6 +112,7 @@ describe("sendMagicLinkEmail", () => {
     await expect(sendMagicLinkEmail({
       to: "ana@example.com",
       url: URL,
+      code: "482913",
       locale: "en",
     })).rejects.toThrow("magic_link_email_failed")
   })

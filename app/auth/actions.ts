@@ -4,8 +4,11 @@ import { headers } from "next/headers"
 import { redirect, unstable_rethrow } from "next/navigation"
 import { z } from "zod"
 import { signIn } from "@/auth"
+import { redeemLoginCode } from "@/lib/auth/login-code"
+import type { LoginCodeState } from "@/lib/auth/login-code-state"
 import type { RequestMagicLinkState } from "@/lib/auth/magic-link-state"
 import { checkMagicLinkRateLimit } from "@/lib/auth/rate-limit"
+import { getEnv } from "@/lib/env"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
 
 const emailSchema = z.string().trim().email()
@@ -38,4 +41,36 @@ export async function requestMagicLink(
   }
 
   return { error: null, at: Date.now() }
+}
+
+export async function verifyLoginCode(
+  _previous: LoginCodeState,
+  formData: FormData,
+): Promise<LoginCodeState> {
+  const dictionary = getDictionary(await getLocale())
+  const email = emailSchema.safeParse(formData.get("email"))
+  if (!email.success) return { error: dictionary.auth.notice.email, at: Date.now(), href: null }
+
+  const requestHeaders = await headers()
+  const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+  let result: Awaited<ReturnType<typeof redeemLoginCode>>
+  try {
+    result = await redeemLoginCode({
+      email: email.data,
+      code: String(formData.get("code") ?? "").trim(),
+      ip,
+      secret: getEnv().AUTH_SECRET,
+    })
+  } catch {
+    return { error: dictionary.auth.notice.unavailable, at: Date.now(), href: null }
+  }
+
+  if (result.ok) return { error: null, at: Date.now(), href: result.href }
+
+  const messages = {
+    format: dictionary.auth.notice.codeFormat,
+    invalid: dictionary.auth.notice.code,
+    rate_limited: dictionary.auth.notice.codeLimited,
+  }
+  return { error: messages[result.reason], at: Date.now(), href: null }
 }

@@ -6,6 +6,7 @@ import type { Locale } from "@/lib/i18n/config"
 export type MagicLinkEmailInput = {
   to: string
   url: string
+  code: string
   locale: Locale
 }
 
@@ -27,6 +28,7 @@ export async function sendMagicLinkEmail(input: MagicLinkEmailInput): Promise<vo
   const env = getEnv()
   const { subject, html, text } = renderMagicLinkEmail({
     url: input.url,
+    code: input.code,
     locale: input.locale,
   })
   const resend = new Resend(env.RESEND_API_KEY)
