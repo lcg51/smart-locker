@@ -34,4 +34,10 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...valid, AUTH_GOOGLE_ID: "id", AUTH_GOOGLE_SECRET: "secret" }))
       .toMatchObject({ AUTH_GOOGLE_ID: "id", AUTH_GOOGLE_SECRET: "secret" })
   })
+
+  it("treats a blank Google variable as unset instead of failing startup", () => {
+    expect(() => parseEnv({ ...valid, AUTH_GOOGLE_SECRET: "" })).not.toThrow()
+    expect(parseEnv({ ...valid, AUTH_GOOGLE_SECRET: "" }).AUTH_GOOGLE_SECRET).toBeUndefined()
+    expect(parseEnv({ ...valid, AUTH_GOOGLE_ID: "", AUTH_GOOGLE_SECRET: "" }).AUTH_GOOGLE_ID).toBeUndefined()
+  })
 })
