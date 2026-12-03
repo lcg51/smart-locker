@@ -2,6 +2,7 @@ import Link from "next/link"
 import { AuthForm } from "@/components/auth-form"
 import { BrandMark } from "@/components/brand-mark"
 import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled"
+import { redirectIfSignedIn } from "@/lib/auth/session"
 import { authNoticeKey } from "@/lib/auth/sign-in-notice"
 import { getEnv } from "@/lib/env"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
@@ -11,6 +12,7 @@ export default async function AuthPage({
 }: {
   searchParams: Promise<{ error?: string }>
 }) {
+  await redirectIfSignedIn()
   const [{ error }, locale] = await Promise.all([searchParams, getLocale()])
   const dictionary = getDictionary(locale)
   const noticeKey = authNoticeKey(error)

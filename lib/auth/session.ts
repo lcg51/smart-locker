@@ -21,6 +21,12 @@ export async function requireUser(): Promise<{ id: string; email: string }> {
   return { id: session.user.id, email: session.user.email }
 }
 
+export async function redirectIfSignedIn(): Promise<void> {
+  const session = await auth()
+
+  if (session?.user) redirect("/dashboard")
+}
+
 export async function getCurrentSessionToken(): Promise<string | null> {
   const cookieStore = await cookies()
   return cookieStore.get("authjs.session-token")?.value
