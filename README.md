@@ -199,6 +199,17 @@ Verify the sending domain and set `EMAIL_FROM` to an address on it. With
 `onboarding@resend.dev`, Resend delivers only to the address that owns the Resend
 account, so a magic link to any other tester will not arrive.
 
+### 3a. Google sign-in (optional)
+
+Google sign-in needs no domain, so it works for a pilot before a sending domain is verified.
+
+1. In Google Cloud Console, create a project and configure the OAuth consent screen. Use the `/privacy` URL as the privacy policy link and keep the app in **Testing**.
+2. Add each tester's Google account as a test user (up to 100).
+3. Create an OAuth client ID of type **Web application** with the authorized redirect URI `https://<your-production-url>/api/auth/callback/google`.
+4. Set `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` in Vercel, then redeploy.
+
+Preview deployment URLs change on each deploy, so Google sign-in only works on the production URL unless you add each preview URL as a redirect URI. Testers must sign in with the same address you invited.
+
 ### 4. Provision the first resident
 
 Sign-in is invite-only. The allowlist check reads the `AllowedEmail` table, so a
@@ -246,6 +257,7 @@ the one-minute cron back to `vercel.json` on Pro.
 | `AccessDenied` at sign-in | The address has no `AllowedEmail` row in the database the app uses. Provision it. |
 | Dashboard says "No lockers yet" | The locker is missing or belongs to another user. Check `select id, email from "User"` and the locker's `userId`; reassign it or delete it and re-provision with a unique `vendorLockId`. After provisioning, ask the resident to press **Check again**; new lockers go to onboarding for naming and confirmation, and no sign-out is needed. |
 | Magic link never arrives | `EMAIL_FROM` is not on a verified domain, or you use `onboarding@resend.dev` with a recipient other than the Resend account owner. |
+| Google sign-in shows an error with `redirect_uri_mismatch` | The authorized redirect URI in Google Cloud does not match `<APP_URL>/api/auth/callback/google` exactly. Add the URL the resident is using. |
 | Tables missing in the Neon console | You are viewing a different branch or database. Run the information_schema query on the branch in `DATABASE_URL`. |
 
 ## Mock and TTLock providers

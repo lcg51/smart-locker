@@ -54,6 +54,8 @@ export const en = {
     emailLabel: "Invited email address",
     emailHint: "We’ll email you a secure sign-in link.",
     send: "Send sign-in link",
+    google: "Continue with Google",
+    or: "or",
     sending: "Sending…",
     inviteOnly: "Access is available to residents invited to this pilot.",
     checkEmailTitle: "Check your email",

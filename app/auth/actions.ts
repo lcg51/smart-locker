@@ -43,6 +43,10 @@ export async function requestMagicLink(
   return { error: null, at: Date.now() }
 }
 
+export async function signInWithGoogle(): Promise<void> {
+  await signIn("google", { redirectTo: "/dashboard" })
+}
+
 export async function verifyLoginCode(
   _previous: LoginCodeState,
   formData: FormData,

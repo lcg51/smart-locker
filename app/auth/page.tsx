@@ -1,7 +1,9 @@
 import Link from "next/link"
 import { AuthForm } from "@/components/auth-form"
 import { BrandMark } from "@/components/brand-mark"
+import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled"
 import { authNoticeKey } from "@/lib/auth/sign-in-notice"
+import { getEnv } from "@/lib/env"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
 
 export default async function AuthPage({
@@ -26,7 +28,10 @@ export default async function AuthPage({
           <p className="mt-2 text-muted-foreground">{dictionary.auth.subtitle}</p>
         </div>
 
-        <AuthForm notice={noticeKey ? dictionary.auth.notice[noticeKey] : null} />
+        <AuthForm
+          notice={noticeKey ? dictionary.auth.notice[noticeKey] : null}
+          googleEnabled={isGoogleSignInEnabled(getEnv())}
+        />
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           {dictionary.auth.inviteOnly}{" "}

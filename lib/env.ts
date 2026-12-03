@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+// A blank value (e.g. `AUTH_GOOGLE_SECRET=` in Vercel) means "not set".
+const optionalNonEmpty = z.preprocess((value) => (value === "" ? undefined : value), z.string().min(1).optional())
+
 const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   AUTH_SECRET: z.string().min(32),
@@ -16,6 +19,8 @@ const envSchema = z.object({
   UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
   RELOCK_SECONDS: z.coerce.number().int().min(1).max(3600).default(30),
   CRON_SECRET: z.string().min(16).optional(),
+  AUTH_GOOGLE_ID: optionalNonEmpty,
+  AUTH_GOOGLE_SECRET: optionalNonEmpty,
   SHARING_ENABLED: z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
   LOCK_COMMANDS_ENABLED: z.enum(["true", "false"]).default("true").transform((value) => value === "true"),
   E2E: z.enum(["1"]).optional(),
