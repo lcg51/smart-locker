@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { getEnv } from "@/lib/env"
 import { prisma } from "@/lib/db"
 import { provisionApartment } from "@/lib/ops/provision"
@@ -18,6 +18,10 @@ beforeEach(async () => {
   await resetDb()
 })
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 function sessionRequest(body: unknown): Request {
   return new Request("http://localhost:3000/api/test/session", {
     method: "POST",
@@ -34,6 +38,23 @@ describe("POST /api/test/session", () => {
       lockers: [{ name: "Kitchen", vendor: "mock", vendorLockId: "gate-lock-1" }],
     })
     vi.mocked(getEnv).mockReturnValue({ E2E: undefined } as ReturnType<typeof getEnv>)
+
+    await expect(POST(sessionRequest({ email: "ana@example.com" }))).resolves.toMatchObject({ status: 404 })
+    expect(await prisma.session.count()).toBe(0)
+    expect(mocks.cookieSet).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["NODE_ENV", "production"],
+    ["VERCEL_ENV", "production"],
+  ])("returns 404 for a known resident in production when E2E is enabled (%s)", async (name, value) => {
+    vi.stubEnv(name, value)
+    vi.mocked(getEnv).mockReturnValue({ E2E: "1" } as ReturnType<typeof getEnv>)
+    await provisionApartment({
+      email: "ana@example.com",
+      gatewayId: "gw-prod",
+      lockers: [{ name: "Kitchen", vendor: "mock", vendorLockId: "prod-lock-1" }],
+    })
 
     await expect(POST(sessionRequest({ email: "ana@example.com" }))).resolves.toMatchObject({ status: 404 })
     expect(await prisma.session.count()).toBe(0)

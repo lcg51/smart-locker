@@ -11,8 +11,12 @@ function notFound(): Response {
   return new Response(null, { status: 404 })
 }
 
+function isProduction(): boolean {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production"
+}
+
 export async function POST(request: Request): Promise<Response> {
-  if (getEnv().E2E !== "1") return notFound()
+  if (getEnv().E2E !== "1" || isProduction()) return notFound()
 
   let email: unknown
   try {

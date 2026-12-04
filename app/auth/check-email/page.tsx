@@ -1,8 +1,10 @@
 import { MailCheck } from "lucide-react"
 import { LoginCodeForm } from "@/components/login-code-form"
+import { redirectIfSignedIn } from "@/lib/auth/session"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
 
 export default async function CheckEmailPage() {
+  await redirectIfSignedIn()
   const dictionary = getDictionary(await getLocale())
 
   return (

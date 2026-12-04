@@ -4,6 +4,10 @@ import type { Locale } from "@/lib/i18n/config"
 
 type LocaleLookup = () => Promise<Locale>
 
+// The exact URL Auth.js lands an invited request on. Uninvited requests must
+// land on it too: the query string is visible in the address bar.
+export const VERIFY_REQUEST_URL = "/auth/check-email?provider=resend&type=email"
+
 /**
  * Decide a magic-link sign-in and keep `User.locale` aligned with the language
  * the resident actually sees. The locale sync is best-effort: a failed request
@@ -19,7 +23,7 @@ export async function resolveSignIn(
   // Auth.js sends nothing when this returns a URL. Answering every refusal with
   // the check-email page keeps the response the same for invited and uninvited
   // addresses, so the redirect does not reveal the invite list.
-  if (options.verificationRequest && decision !== true) return "/auth/check-email"
+  if (options.verificationRequest && decision !== true) return VERIFY_REQUEST_URL
   return decision
 }
 

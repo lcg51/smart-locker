@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { resolveSignIn } from "@/lib/auth/sign-in-callback"
+import { resolveSignIn, VERIFY_REQUEST_URL } from "@/lib/auth/sign-in-callback"
 import { prisma } from "@/lib/db"
 import { resetDb } from "@/tests/helpers/db"
 
@@ -43,9 +43,9 @@ describe("resolveSignIn", () => {
       .resolves.toMatchObject({ locale: "en" })
   })
 
-  it("answers a verification request for an uninvited email with the check-email page", async () => {
+  it("answers a verification request for an uninvited email with the same URL an invited one lands on", async () => {
     await expect(resolveSignIn("guest@example.com", async () => "es", { verificationRequest: true }))
-      .resolves.toBe("/auth/check-email")
+      .resolves.toBe(VERIFY_REQUEST_URL)
   })
 
   it("answers a verification request for an invited email by continuing to send", async () => {
