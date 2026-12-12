@@ -252,3 +252,111 @@ describe("redeemShareToken", () => {
     expect(await prisma.lockEvent.count({ where: { lockerId: locker.id, success: true } })).toBe(1)
   })
 })
+
+function providerThatTimesOutOnUnlock(options: { actuate: boolean; stateUnavailable?: boolean }) {
+  const inner = new MockLockProvider()
+  return {
+    async provision(input: { name: string }) {
+      return inner.provision(input)
+    },
+    async unlock(vendorLockId: string) {
+      if (options.actuate) await inner.unlock(vendorLockId)
+      else await inner.lock(vendorLockId)
+      throw new Error("gateway timeout")
+    },
+    async lock(vendorLockId: string) {
+      return inner.lock(vendorLockId)
+    },
+    async getState(vendorLockId: string) {
+      if (options.stateUnavailable) throw new Error("gateway timeout")
+      return inner.getState(vendorLockId)
+    },
+  } satisfies LockProvider
+}
+
+describe("redeemShareToken when the provider throws during unlock", () => {
+  const now = new Date("2026-11-03T10:00:00.000Z")
+
+  it("succeeds when the lock state shows the door actually unlocked", async () => {
+    const { userId, locker } = await seed()
+    const { token, grant } = await createShareGrant({ userId, lockerId: locker.id, maxUses: 1 })
+
+    await expect(redeemShareToken({
+      token,
+      ip: "1.1.1.1",
+      now,
+      relockSeconds: 30,
+      provider: providerThatTimesOutOnUnlock({ actuate: true }),
+      limiter: allowAllLimiter(),
+      sendEmail: async () => true,
+    })).resolves.toEqual({ ok: true, relockAt: new Date("2026-11-03T10:00:30.000Z") })
+
+    expect((await prisma.shareGrant.findUniqueOrThrow({ where: { id: grant.id } })).usedCount).toBe(1)
+    await expect(prisma.locker.findUniqueOrThrow({ where: { id: locker.id } })).resolves.toMatchObject({
+      status: "UNLOCKED",
+      relockAt: new Date("2026-11-03T10:00:30.000Z"),
+    })
+  })
+
+  it("fails and clears the deadline when the lock state shows the door still locked", async () => {
+    const { userId, locker } = await seed()
+    const { token, grant } = await createShareGrant({ userId, lockerId: locker.id, maxUses: 1 })
+
+    await expect(redeemShareToken({
+      token,
+      ip: "1.1.1.1",
+      now,
+      relockSeconds: 30,
+      provider: providerThatTimesOutOnUnlock({ actuate: false }),
+      limiter: allowAllLimiter(),
+    })).resolves.toEqual({ ok: false, reason: "lock_failed" })
+
+    expect((await prisma.shareGrant.findUniqueOrThrow({ where: { id: grant.id } })).usedCount).toBe(0)
+    await expect(prisma.locker.findUniqueOrThrow({ where: { id: locker.id } })).resolves.toMatchObject({ relockAt: null })
+  })
+
+  it("keeps the relock deadline when the lock state cannot be confirmed", async () => {
+    const { userId, locker } = await seed()
+    const { token } = await createShareGrant({ userId, lockerId: locker.id, maxUses: 1 })
+
+    await expect(redeemShareToken({
+      token,
+      ip: "1.1.1.1",
+      now,
+      relockSeconds: 30,
+      provider: providerThatTimesOutOnUnlock({ actuate: true, stateUnavailable: true }),
+      limiter: allowAllLimiter(),
+    })).resolves.toEqual({ ok: false, reason: "lock_failed" })
+
+    await expect(prisma.locker.findUniqueOrThrow({ where: { id: locker.id } })).resolves.toMatchObject({
+      relockAt: new Date("2026-11-03T10:00:30.000Z"),
+    })
+  })
+
+  it("restores an earlier guest's relock deadline when a later unlock fails", async () => {
+    const { userId, locker } = await seed()
+    const { token } = await createShareGrant({ userId, lockerId: locker.id, maxUses: 2 })
+
+    await expect(redeemShareToken({
+      token,
+      ip: "1.1.1.1",
+      now,
+      relockSeconds: 30,
+      provider: new MockLockProvider(),
+      limiter: allowAllLimiter(),
+    })).resolves.toEqual({ ok: true, relockAt: new Date("2026-11-03T10:00:30.000Z") })
+
+    await expect(redeemShareToken({
+      token,
+      ip: "1.1.1.2",
+      now: new Date("2026-11-03T10:00:10.000Z"),
+      relockSeconds: 30,
+      provider: new MockLockProvider({ failNextUnlock: true }),
+      limiter: allowAllLimiter(),
+    })).resolves.toEqual({ ok: false, reason: "lock_failed" })
+
+    await expect(prisma.locker.findUniqueOrThrow({ where: { id: locker.id } })).resolves.toMatchObject({
+      relockAt: new Date("2026-11-03T10:00:30.000Z"),
+    })
+  })
+})

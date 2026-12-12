@@ -120,12 +120,25 @@ function hashIp(ip: string): string {
   return createHash("sha256").update(ip).digest("hex")
 }
 
+type UnlockConfirmation = "unlocked" | "locked" | "unknown"
+
+async function confirmUnlock(provider: LockProvider, vendorLockId: string): Promise<UnlockConfirmation> {
+  try {
+    const state = await provider.getState(vendorLockId)
+    if (state.status === "unlocked" || state.status === "locked") return state.status
+    return "unknown"
+  } catch {
+    return "unknown"
+  }
+}
+
 async function releaseClaimAndRecordFailure(input: {
   grantId: string
   lockerId: string
   ipHash: string
   errorCode: string
   relockAt: Date
+  restoreRelockAt: Date | null
 }): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`
@@ -135,7 +148,7 @@ async function releaseClaimAndRecordFailure(input: {
     `
     await tx.locker.updateMany({
       where: { id: input.lockerId, relockAt: input.relockAt },
-      data: { relockAt: null },
+      data: { relockAt: input.restoreRelockAt },
     })
     await tx.lockEvent.create({
       data: {
@@ -192,18 +205,34 @@ export async function redeemShareToken({
   const ipHash = hashIp(ip)
 
   // Persist the deadline before the hardware changes so a crash or persistence
-  // failure after the unlock still leaves the cron a deadline to enforce.
-  await prisma.locker.update({
-    where: { id: grant.locker.id },
-    data: { relockAt },
+  // failure after the unlock still leaves the cron a deadline to enforce. The
+  // previous deadline is read under a row lock so a failed unlock can restore
+  // an earlier guest's deadline instead of clearing it.
+  const previousRelockAt = await prisma.$transaction(async (tx) => {
+    const [current] = await tx.$queryRaw<{ relockAt: Date | null }[]>`
+      SELECT "relockAt" FROM "Locker" WHERE "id" = ${grant.locker.id} FOR UPDATE
+    `
+    await tx.locker.update({
+      where: { id: grant.locker.id },
+      data: { relockAt },
+    })
+    return current?.relockAt ?? null
   })
 
   let errorCode: string | null = null
+  let restoreRelockAt = previousRelockAt
   try {
     const result = await lockProvider.unlock(grant.locker.vendorLockId)
     if (!result.success) errorCode = result.errorCode
   } catch {
-    errorCode = "provider_error"
+    // A timeout can happen after the lock has moved, so ask the lock before
+    // deciding whether the unlock failed.
+    const confirmation = await confirmUnlock(lockProvider, grant.locker.vendorLockId)
+    if (confirmation !== "unlocked") {
+      errorCode = "provider_error"
+      // Unknown state: keep the deadline so the cron locks the door if it moved.
+      if (confirmation === "unknown") restoreRelockAt = relockAt
+    }
   }
 
   if (errorCode) {
@@ -213,6 +242,7 @@ export async function redeemShareToken({
       ipHash,
       errorCode,
       relockAt,
+      restoreRelockAt,
     })
     return { ok: false, reason: "lock_failed" }
   }
