@@ -15,6 +15,11 @@ describe("parseEnv", () => {
     expect(parseEnv(valid).LOCK_PROVIDER).toBe("mock")
   })
 
+  it("keeps the mock-in-production acknowledgment off unless set to true", () => {
+    expect(parseEnv(valid).ALLOW_MOCK_LOCKS_IN_PRODUCTION).toBe(false)
+    expect(parseEnv({ ...valid, ALLOW_MOCK_LOCKS_IN_PRODUCTION: "true" }).ALLOW_MOCK_LOCKS_IN_PRODUCTION).toBe(true)
+  })
+
   it("rejects a short auth secret", () => {
     expect(() => parseEnv({ ...valid, AUTH_SECRET: "short" })).toThrow()
   })

@@ -110,6 +110,7 @@ CI pins Node 22 (`.nvmrc`) and pnpm 12.16.1 (`packageManager`). Both jobs run Po
 | `RESEND_API_KEY` | Resend API key. |
 | `PRIVACY_CONTACT_EMAIL` | Monitored contact address shown in the privacy notice; required. |
 | `LOCK_PROVIDER` | `mock` (default) or `ttlock`. |
+| `ALLOW_MOCK_LOCKS_IN_PRODUCTION` | `true` lets a production build run the mock provider. Default `false`: the mock reports unlocks without hardware, so production refuses it unless this is set. |
 | `TTLOCK_API_BASE` | TTLock API base URL, Phase 2. |
 | `TTLOCK_ACCESS_TOKEN` | TTLock access token, Phase 2. |
 | `CREDENTIAL_ENCRYPTION_KEY` | 64 hex characters for vendor credential encryption, Phase 2. |
