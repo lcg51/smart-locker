@@ -20,18 +20,7 @@ export async function resolveSignIn(
   lookupLocale: LocaleLookup,
   options: { verificationRequest?: boolean; ip?: string; limiter?: RateLimiter } = {},
 ): Promise<true | string> {
-  // Counted here, before any lookup or send, so the direct Auth.js POST and the
-  // server action both pass through the same limit.
-  if (options.verificationRequest && email) {
-    const allowed = await checkMagicLinkRateLimit({
-      email,
-      ip: options.ip ?? "unknown",
-      limiter: options.limiter,
-    })
-    if (!allowed) return VERIFY_REQUEST_URL
-  }
-
-  const decision = await decideSignIn(email, lookupLocale)
+  const decision = await decideSignIn(email, lookupLocale, options)
 
   // Auth.js sends nothing when this returns a URL. Answering every refusal with
   // the check-email page keeps the response the same for invited and uninvited
@@ -43,10 +32,26 @@ export async function resolveSignIn(
 async function decideSignIn(
   email: string | null | undefined,
   lookupLocale: LocaleLookup,
+  options: { verificationRequest?: boolean; ip?: string; limiter?: RateLimiter },
 ): Promise<true | string> {
   // Return a URL instead of `false`: Auth.js turns `false` into an
   // AccessDenied error, which can surface as a 500 page.
   if (!email) return "/auth?error=not_invited"
+
+  // Counted before any lookup or send, so the direct Auth.js POST and the
+  // server action share one limit.
+  if (options.verificationRequest) {
+    try {
+      const allowed = await checkMagicLinkRateLimit({
+        email,
+        ip: options.ip ?? "unknown",
+        limiter: options.limiter,
+      })
+      if (!allowed) return "/auth?error=rate_limited"
+    } catch {
+      return "/auth?error=unavailable"
+    }
+  }
 
   try {
     if (!(await isEmailAllowed(email))) return "/auth?error=not_invited"
