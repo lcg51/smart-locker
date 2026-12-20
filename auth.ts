@@ -41,10 +41,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/auth", verifyRequest: "/auth/check-email", error: "/auth" },
   callbacks: {
     async signIn({ user, email }) {
-      const requestHeaders = await headers()
+      const verificationRequest = Boolean(email?.verificationRequest)
+      const requestHeaders = verificationRequest ? await headers() : undefined
       return resolveSignIn(user.email, getLocale, {
-        verificationRequest: Boolean(email?.verificationRequest),
-        ip: requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+        verificationRequest,
+        ip: requestHeaders?.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
       })
     },
     async session({ session, user }) {
