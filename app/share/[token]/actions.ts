@@ -4,6 +4,7 @@ import { headers } from "next/headers"
 import { redeemShareToken, resolveShareToken } from "@/lib/shares/redeem"
 import type { RedeemResult } from "@/lib/shares/redeem"
 import { relockShareToken } from "@/lib/locks/relock"
+import { clientIpFromHeaders } from "@/lib/http/client-ip"
 
 export type GuestRedeemResult =
   | { ok: true; relockAt: Date; canUnlockAgain: boolean }
@@ -11,7 +12,7 @@ export type GuestRedeemResult =
 
 export async function redeemShare(token: string): Promise<GuestRedeemResult> {
   const requestHeaders = await headers()
-  const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+  const ip = clientIpFromHeaders((name) => requestHeaders.get(name))
   const result = await redeemShareToken({ token, ip })
   if (!result.ok) return result
 
