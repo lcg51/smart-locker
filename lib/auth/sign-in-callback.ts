@@ -1,6 +1,8 @@
 import { isEmailAllowed } from "@/lib/auth/allowlist"
+import { checkMagicLinkRateLimit } from "@/lib/auth/rate-limit"
 import { prisma } from "@/lib/db"
 import type { Locale } from "@/lib/i18n/config"
+import type { RateLimiter } from "@/lib/rate-limit"
 
 type LocaleLookup = () => Promise<Locale>
 
@@ -16,8 +18,19 @@ export const VERIFY_REQUEST_URL = "/auth/check-email?provider=resend&type=email"
 export async function resolveSignIn(
   email: string | null | undefined,
   lookupLocale: LocaleLookup,
-  options: { verificationRequest?: boolean } = {},
+  options: { verificationRequest?: boolean; ip?: string; limiter?: RateLimiter } = {},
 ): Promise<true | string> {
+  // Counted here, before any lookup or send, so the direct Auth.js POST and the
+  // server action both pass through the same limit.
+  if (options.verificationRequest && email) {
+    const allowed = await checkMagicLinkRateLimit({
+      email,
+      ip: options.ip ?? "unknown",
+      limiter: options.limiter,
+    })
+    if (!allowed) return VERIFY_REQUEST_URL
+  }
+
   const decision = await decideSignIn(email, lookupLocale)
 
   // Auth.js sends nothing when this returns a URL. Answering every refusal with

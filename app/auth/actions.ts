@@ -1,13 +1,12 @@
 "use server"
 
 import { headers } from "next/headers"
-import { redirect, unstable_rethrow } from "next/navigation"
+import { unstable_rethrow } from "next/navigation"
 import { z } from "zod"
 import { signIn } from "@/auth"
 import { redeemLoginCode } from "@/lib/auth/login-code"
 import type { LoginCodeState } from "@/lib/auth/login-code-state"
 import type { RequestMagicLinkState } from "@/lib/auth/magic-link-state"
-import { checkMagicLinkRateLimit } from "@/lib/auth/rate-limit"
 import { getEnv } from "@/lib/env"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
 
@@ -22,14 +21,6 @@ export async function requestMagicLink(
   if (!parsed.success) return { error: dictionary.auth.notice.email, at: Date.now() }
 
   const email = parsed.data
-  const requestHeaders = await headers()
-  const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
-
-  if (!(await checkMagicLinkRateLimit({ email, ip }))) {
-    // Same destination as a successful request, so the limit cannot be used to
-    // probe which addresses are invited.
-    redirect("/auth/check-email")
-  }
 
   try {
     await signIn("resend", { email, redirectTo: "/dashboard" })

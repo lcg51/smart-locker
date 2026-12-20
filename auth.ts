@@ -1,3 +1,4 @@
+import { headers } from "next/headers"
 import NextAuth from "next-auth"
 import Google from "next-auth/providers/google"
 import Resend from "next-auth/providers/resend"
@@ -40,8 +41,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/auth", verifyRequest: "/auth/check-email", error: "/auth" },
   callbacks: {
     async signIn({ user, email }) {
+      const requestHeaders = await headers()
       return resolveSignIn(user.email, getLocale, {
         verificationRequest: Boolean(email?.verificationRequest),
+        ip: requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
       })
     },
     async session({ session, user }) {
