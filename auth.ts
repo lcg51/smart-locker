@@ -1,3 +1,4 @@
+import { headers } from "next/headers"
 import NextAuth from "next-auth"
 import Google from "next-auth/providers/google"
 import Resend from "next-auth/providers/resend"
@@ -9,6 +10,7 @@ import { resolveSignIn } from "@/lib/auth/sign-in-callback"
 import { sendMagicLinkEmail, resolveMagicLinkLocale } from "@/lib/email/magic-link"
 import { getLocale } from "@/lib/i18n/server"
 import { getEnv } from "@/lib/env"
+import { clientIpFromHeaders } from "@/lib/http/client-ip"
 
 const env = getEnv()
 
@@ -41,8 +43,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async signIn({ user, account, profile, email }) {
       if (isGoogleSignInRefused(account, profile)) return "/auth?error=not_invited"
+      const verificationRequest = Boolean(email?.verificationRequest)
+      const requestHeaders = verificationRequest ? await headers() : undefined
       return resolveSignIn(user.email, getLocale, {
-        verificationRequest: Boolean(email?.verificationRequest),
+        verificationRequest,
+        ip: requestHeaders ? clientIpFromHeaders((name) => requestHeaders.get(name)) : "unknown",
       })
     },
     async session({ session, user }) {
