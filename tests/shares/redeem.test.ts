@@ -1,5 +1,7 @@
+import { createHash, createHmac } from "node:crypto"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { prisma } from "@/lib/db"
+import { getEnv } from "@/lib/env"
 import { MockLockProvider } from "@/lib/locks/mock"
 import type { LockProvider } from "@/lib/locks/types"
 import { provisionApartment } from "@/lib/ops/provision"
@@ -62,6 +64,40 @@ describe("redeemShareToken", () => {
     expect(result).toEqual({ ok: true, relockAt: expect.any(Date) })
     expect(await prisma.lockEvent.count({ where: { actorType: "GUEST", success: true } })).toBe(1)
     await expect(prisma.locker.findUniqueOrThrow({ where: { id: locker.id } })).resolves.toMatchObject({ status: "UNLOCKED" })
+  })
+
+  it("does not store an unkeyed SHA-256 of the guest IP", async () => {
+    const { userId, locker } = await seed()
+    const { token } = await createShareGrant({ userId, lockerId: locker.id })
+    const ip = "198.51.100.77"
+
+    await redeemShareToken({
+      token,
+      ip,
+      provider: new MockLockProvider(),
+      limiter: allowAllLimiter(),
+      sendEmail: async () => true,
+    })
+
+    const event = await prisma.lockEvent.findFirstOrThrow({ where: { lockerId: locker.id, actorType: "GUEST", success: true } })
+    expect(event.ipHash).not.toBe(createHash("sha256").update(ip).digest("hex"))
+  })
+
+  it("stores a deterministic HMAC of the guest IP keyed by AUTH_SECRET", async () => {
+    const { userId, locker } = await seed()
+    const { token } = await createShareGrant({ userId, lockerId: locker.id })
+    const ip = "198.51.100.77"
+
+    await redeemShareToken({
+      token,
+      ip,
+      provider: new MockLockProvider(),
+      limiter: allowAllLimiter(),
+      sendEmail: async () => true,
+    })
+
+    const event = await prisma.lockEvent.findFirstOrThrow({ where: { lockerId: locker.id, actorType: "GUEST", success: true } })
+    expect(event.ipHash).toBe(createHmac("sha256", getEnv().AUTH_SECRET).update(`share-ip:${ip}`).digest("hex"))
   })
 
   it("sets relockAt when a guest unlock succeeds", async () => {
