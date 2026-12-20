@@ -30,7 +30,7 @@ const EMAIL = "ana@example.com"
 
 beforeEach(() => {
   mocks.headers.mockReset()
-  mocks.headers.mockResolvedValue(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))
+  mocks.headers.mockResolvedValue(new Headers({ "x-forwarded-for": "6.6.6.6, 203.0.113.7" }))
   mocks.resolveSignIn.mockReset()
   mocks.resolveSignIn.mockResolvedValue(true)
 })
@@ -45,7 +45,7 @@ it("does not read request headers for a Google sign-in", async () => {
   })
 })
 
-it("passes the first x-forwarded-for address to a verification request", async () => {
+it("passes the proxy-appended x-forwarded-for address, not the client-prepended one", async () => {
   await mocks.signInCallback?.({ user: { email: EMAIL }, email: { verificationRequest: true } })
 
   expect(mocks.headers).toHaveBeenCalledTimes(1)
