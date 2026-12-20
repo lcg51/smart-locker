@@ -12,6 +12,7 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().min(1),
   PRIVACY_CONTACT_EMAIL: z.string().email(),
   LOCK_PROVIDER: z.enum(["mock", "ttlock"]).default("mock"),
+  ALLOW_MOCK_LOCKS_IN_PRODUCTION: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
   TTLOCK_API_BASE: z.string().url().optional(),
   TTLOCK_ACCESS_TOKEN: z.string().optional(),
   CREDENTIAL_ENCRYPTION_KEY: z.string().regex(/^[0-9a-f]{64}$/).optional(),
