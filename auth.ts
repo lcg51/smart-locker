@@ -3,7 +3,7 @@ import Google from "next-auth/providers/google"
 import Resend from "next-auth/providers/resend"
 import { adapter } from "@/lib/auth/adapter"
 import { isGoogleSignInEnabled } from "@/lib/auth/google-enabled"
-import { mapGoogleProfile } from "@/lib/auth/google-profile"
+import { isGoogleSignInRefused, mapGoogleProfile } from "@/lib/auth/google-profile"
 import { storeLoginCode } from "@/lib/auth/login-code"
 import { resolveSignIn } from "@/lib/auth/sign-in-callback"
 import { sendMagicLinkEmail, resolveMagicLinkLocale } from "@/lib/email/magic-link"
@@ -39,7 +39,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   pages: { signIn: "/auth", verifyRequest: "/auth/check-email", error: "/auth" },
   callbacks: {
-    async signIn({ user, email }) {
+    async signIn({ user, account, profile, email }) {
+      if (isGoogleSignInRefused(account, profile)) return "/auth?error=not_invited"
       return resolveSignIn(user.email, getLocale, {
         verificationRequest: Boolean(email?.verificationRequest),
       })
