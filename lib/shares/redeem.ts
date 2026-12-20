@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHmac } from "node:crypto"
 import { ActorType, LockAction, LockStatus } from "@prisma/client"
 import { prisma } from "@/lib/db"
 import { sendGuestUnlockEmail } from "@/lib/email"
@@ -117,7 +117,7 @@ export async function resolveRelockState(token: string): Promise<RelockState> {
 }
 
 function hashIp(ip: string): string {
-  return createHash("sha256").update(ip).digest("hex")
+  return createHmac("sha256", getEnv().AUTH_SECRET).update(`share-ip:${ip}`).digest("hex")
 }
 
 type UnlockConfirmation = "unlocked" | "locked" | "unknown"
