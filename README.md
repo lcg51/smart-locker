@@ -114,15 +114,16 @@ CI pins Node 22 (`.nvmrc`) and pnpm 12.16.1 (`packageManager`). Both jobs run Po
 | `TTLOCK_API_BASE` | TTLock API base URL, Phase 2. |
 | `TTLOCK_ACCESS_TOKEN` | TTLock access token, Phase 2. |
 | `CREDENTIAL_ENCRYPTION_KEY` | 64 hex characters for vendor credential encryption, Phase 2. |
-| `UPSTASH_REDIS_REST_URL` | Optional; enables distributed rate limiting for sign-in, shares, and lock commands. |
-| `UPSTASH_REDIS_REST_TOKEN` | Optional; required with the Upstash URL. |
+| `UPSTASH_REDIS_REST_URL` | Enables distributed rate limiting for sign-in, shares, and lock commands. Required in production unless `ALLOW_IN_MEMORY_RATE_LIMITS=true`. |
+| `UPSTASH_REDIS_REST_TOKEN` | Required with the Upstash URL. |
+| `ALLOW_IN_MEMORY_RATE_LIMITS` | Set `true` only for a single-instance production deployment without Upstash; limits are then per process. Defaults to `false`. In production without Upstash and without this flag, every rate-limited action fails until one of them is set. |
 | `RELOCK_SECONDS` | Guest relock delay in seconds; defaults to `30`. |
 | `CRON_SECRET` | Optional bearer secret for the relock and cleanup cron endpoints; required in production for both scheduled jobs. |
 | `SHARING_ENABLED` | Set `false` to block creating and redeeming share links while keeping revoke and lock available; defaults to `true`. |
 | `LOCK_COMMANDS_ENABLED` | Set `false` to block unlocks while keeping locks available; defaults to `true`. |
 | `E2E` | Set only in the test environment; enables `/api/test/session`. |
 
-If Upstash is not configured, redemption uses an in-memory limiter, which is suitable for a single app instance only.
+If Upstash is not configured outside production, rate limits use an in-memory limiter, which is suitable for a single app instance only. In production, rate-limited actions fail without Upstash unless `ALLOW_IN_MEMORY_RATE_LIMITS=true` is set. The check runs on the first rate-limited request, not at startup, so a misconfigured deployment boots and fails when a resident hits sign-in, share redemption, or a lock command. Vercel preview deployments also run with `NODE_ENV=production`, so they need the same setting.
 
 The ops scripts (`pnpm provision`, `pnpm bulk-revoke`, and `pnpm metrics`) load `.env.local` first and then `.env`; `.env.local` takes precedence. Next.js follows the same local-first convention.
 
@@ -189,9 +190,10 @@ Then add these variables for Production:
 | `PRIVACY_CONTACT_EMAIL` | A monitored address. |
 | `CRON_SECRET` | Random value, at least 16 characters. |
 | `LOCK_PROVIDER` | `mock`. |
+| `ALLOW_IN_MEMORY_RATE_LIMITS` | `true`, because staging is one instance without Upstash. Vercel Production sets `NODE_ENV=production`, so the limiter refuses to start without this flag or Upstash. |
 
 Leave `E2E` unset; it enables the test-session route. `UPSTASH_*` is optional
-while staging runs a single instance. Redeploy after changing variables; Vercel
+while staging runs a single instance; with it unset, set `ALLOW_IN_MEMORY_RATE_LIMITS=true`. Redeploy after changing variables; Vercel
 does not apply them to an existing deployment.
 
 ### 3. Resend

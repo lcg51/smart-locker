@@ -20,6 +20,11 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...valid, ALLOW_MOCK_LOCKS_IN_PRODUCTION: "true" }).ALLOW_MOCK_LOCKS_IN_PRODUCTION).toBe(true)
   })
 
+  it("defaults in-memory rate limits to disabled", () => {
+    expect(parseEnv(valid).ALLOW_IN_MEMORY_RATE_LIMITS).toBe(false)
+    expect(parseEnv({ ...valid, ALLOW_IN_MEMORY_RATE_LIMITS: "true" }).ALLOW_IN_MEMORY_RATE_LIMITS).toBe(true)
+  })
+
   it("rejects a short auth secret", () => {
     expect(() => parseEnv({ ...valid, AUTH_SECRET: "short" })).toThrow()
   })

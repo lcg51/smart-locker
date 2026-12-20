@@ -38,6 +38,20 @@ export function createInMemoryRateLimiter(now: () => number = Date.now): RateLim
   }
 }
 
+export function chooseRateLimitBacking(input: {
+  upstashConfigured: boolean
+  nodeEnv: string | undefined
+  allowInMemory: boolean
+}): "upstash" | "memory" {
+  if (input.upstashConfigured) return "upstash"
+  if (input.nodeEnv === "production" && !input.allowInMemory) {
+    throw new Error(
+      "rate limiting needs UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in production; set ALLOW_IN_MEMORY_RATE_LIMITS=true only for a single-instance deployment",
+    )
+  }
+  return "memory"
+}
+
 let sharedRedis: Redis | undefined
 const upstashLimiters = new Map<string, Ratelimit>()
 let defaultLimiter: RateLimiter | undefined
@@ -46,7 +60,12 @@ export function getRateLimiter(): RateLimiter {
   if (defaultLimiter) return defaultLimiter
 
   const env = getEnv()
-  if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
+  const backing = chooseRateLimitBacking({
+    upstashConfigured: Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN),
+    nodeEnv: process.env.NODE_ENV,
+    allowInMemory: env.ALLOW_IN_MEMORY_RATE_LIMITS,
+  })
+  if (backing === "memory") {
     defaultLimiter = createInMemoryRateLimiter()
     return defaultLimiter
   }
