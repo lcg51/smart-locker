@@ -9,6 +9,7 @@ import type { LoginCodeState } from "@/lib/auth/login-code-state"
 import type { RequestMagicLinkState } from "@/lib/auth/magic-link-state"
 import { checkMagicLinkRateLimit } from "@/lib/auth/rate-limit"
 import { getEnv } from "@/lib/env"
+import { clientIpFromHeaders } from "@/lib/http/client-ip"
 import { getDictionary, getLocale } from "@/lib/i18n/server"
 
 const emailSchema = z.string().trim().email()
@@ -23,7 +24,7 @@ export async function requestMagicLink(
 
   const email = parsed.data
   const requestHeaders = await headers()
-  const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+  const ip = clientIpFromHeaders((name) => requestHeaders.get(name))
 
   if (!(await checkMagicLinkRateLimit({ email, ip }))) {
     // Same destination as a successful request, so the limit cannot be used to
@@ -56,7 +57,7 @@ export async function verifyLoginCode(
   if (!email.success) return { error: dictionary.auth.notice.email, at: Date.now(), href: null }
 
   const requestHeaders = await headers()
-  const ip = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown"
+  const ip = clientIpFromHeaders((name) => requestHeaders.get(name))
   let result: Awaited<ReturnType<typeof redeemLoginCode>>
   try {
     result = await redeemLoginCode({
